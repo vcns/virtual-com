@@ -82,7 +82,7 @@ public sealed class LabelTests : IDisposable
         var edited = active.Clone();
         edited.Customer = "Acme Ltd";
         edited.Label = "Main hall LED wall";
-        edited.Notes = "Pause Zabbix host acme-leeds-uhd first.";
+        edited.Notes = "Pause Network Monitoring (polling) host acme-leeds-uhd first.";
         Assert.Empty(ConfigValidator.ValidateActiveChanges(new AppConfig { Profiles = [edited] }, [active]));
 
         edited.TargetPort = 5201;

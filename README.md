@@ -119,7 +119,7 @@ static int Main(string[] args) => BridgeApp.Run(new BridgeEdition
 }, args);
 ```
 
-NovaStar Proxy is the edition for NovaStar LED controllers: NovaLCT wording, port 5200 by default (and 5200 + COM number in server mode), and a reminder to pause Zabbix polling before connecting.
+NovaStar Proxy is the edition for NovaStar LED controllers: NovaLCT wording, port 5200 by default (and 5200 + COM number in server mode), and a reminder to pause network monitoring (polling) before connecting.
 
 ## Building
 

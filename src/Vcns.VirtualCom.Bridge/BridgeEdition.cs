@@ -30,7 +30,7 @@ public sealed record BridgeEdition
     /// <summary>Makes and models offered when typing in the Device column, alongside ones already used.</summary>
     public IReadOnlyList<string> DeviceSuggestions { get; init; } = [];
 
-    /// <summary>A typical other client that may hold the device's only session, e.g. "Zabbix polling". Null for none.</summary>
+    /// <summary>A typical other client that may hold the device's only session, e.g. "Network Monitoring (polling) ". Null for none.</summary>
     public string? OtherClientExample { get; init; }
 
     /// <summary>Shown before each connection unless the user turns it off. Null for none.</summary>
@@ -61,7 +61,7 @@ public sealed record BridgeEdition
 
     internal string SerialApplicationAtStart => char.ToUpperInvariant(SerialApplication[0]) + SerialApplication[1..];
 
-    /// <summary>Completes "Another client… holds the session": ", such as Zabbix polling," or nothing.</summary>
+    /// <summary>Completes "Another client… holds the session": ", such as Network Monitoring (polling)," or nothing.</summary>
     internal string OtherClientClause => OtherClientExample is null ? "" : $", such as {OtherClientExample},";
 }
 

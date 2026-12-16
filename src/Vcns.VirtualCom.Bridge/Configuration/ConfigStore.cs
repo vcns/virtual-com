@@ -113,11 +113,6 @@ internal sealed class ConfigStore(string filePath)
                 p.Id = Guid.NewGuid();
         }
         config.Options.SetupcPath = string.IsNullOrWhiteSpace(config.Options.SetupcPath) ? null : config.Options.SetupcPath.Trim();
-        if (config.Options.ShowZabbixReminder is { } legacy)
-        {
-            config.Options.ShowConnectReminder = legacy;
-            config.Options.ShowZabbixReminder = null;
-        }
     }
 
     /// <summary>Trims free text and treats blank as absent, so optional fields are either null or meaningful.</summary>

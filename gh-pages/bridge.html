@@ -439,7 +439,7 @@
         <section id='monitoring' class='section'>
           <p class='section-label'>Monitoring</p>
           <h2>Monitoring shared ports.</h2>
-          <p>A shared port looks the same on the network as a device with its own single-session TCP port. A monitoring system that already polls such devices over TCP, for example a Zabbix template, a script or an agent check, can poll <code>&lt;host&gt;:&lt;TCP port&gt;</code> the same way. Usually only the host address and port change.</p>
+          <p>A shared port looks the same on the network as a device with its own single-session TCP port. A monitoring system that already polls such devices over TCP, for example a Network Monitoring request, a script or an agent check, can poll <code>&lt;host&gt;:&lt;TCP port&gt;</code> the same way. Usually only the host address and port change.</p>
           <ul class='bullets'>
             <li><strong>One session at a time.</strong> While monitoring polls, other clients get <strong>Port in use</strong>, exactly as they would from the device itself. Pause or schedule polling around configuration work.</li>
             <li><strong>Each poll opens the COM port.</strong> Every TCP connection opens the COM port and raises DTR and RTS; disconnecting closes it. That suits most devices, but one that resets when DTR rises would reset on every poll.</li>
@@ -566,8 +566,8 @@ internal static class Program
                 <tr><td><code>SerialApplication</code></td><td>The application that opens the port, in messages</td><td>your serial application</td><td>NovaLCT</td></tr>
                 <tr><td><code>DeviceNoun</code></td><td>What sits at the TCP end, in messages</td><td>device</td><td>controller</td></tr>
                 <tr><td><code>DefaultTargetPort</code></td><td>Filled in for new profiles</td><td>(blank)</td><td>5200</td></tr>
-                <tr><td><code>OtherClientExample</code></td><td>Named in "in use" messages</td><td>(none)</td><td>Zabbix polling</td></tr>
-                <tr><td><code>ConnectReminder</code></td><td>Optional reminder before each connection and after it ends, with a Settings check box to turn it off. In its text, <code>{endpoint}</code> and <code>{port}</code> are filled in.</td><td>(none)</td><td>Pause Zabbix polling first</td></tr>
+                <tr><td><code>OtherClientExample</code></td><td>Named in "in use" messages</td><td>(none)</td><td>Network Monitoring request</td></tr>
+                <tr><td><code>ConnectReminder</code></td><td>Optional reminder before each connection and after it ends, with a Settings check box to turn it off. In its text, <code>{endpoint}</code> and <code>{port}</code> are filled in.</td><td>(none)</td><td>Pause Network Monitoring (polling) first</td></tr>
                 <tr><td><code>ServerPortBase</code></td><td>Server mode suggests this plus the COM number as each shared port's TCP port</td><td>4000 (COM3 on 4003)</td><td>5200 (COM3 on 5203)</td></tr>
                 <tr><td><code>DeviceSuggestions</code></td><td>Makes and models offered while typing in the Device column</td><td>(none)</td><td>NovaStar's current catalogue, 76 models: controllers, processors, players, receiving cards and converters</td></tr>
               </tbody>
