@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Vcns.VirtualCom.Bridge.Configuration;
 
 internal sealed class AppConfig
@@ -91,10 +89,6 @@ internal sealed class ProxyOptions
 
     /// <summary>Show the edition's <see cref="BridgeEdition.ConnectReminder"/>, if it has one, before each connection.</summary>
     public bool ShowConnectReminder { get; set; } = true;
-
-    /// <summary>The name NovaStar Proxy 1.0 saved <see cref="ShowConnectReminder"/> under. Read once, then folded into it.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? ShowZabbixReminder { get; set; }
 
     /// <summary>Writes every forwarded byte to the log as hex. Off by default: payloads can contain device configuration.</summary>
     public bool LogPayload { get; set; }

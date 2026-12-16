@@ -81,9 +81,9 @@ public sealed class ProxySessionTests : IAsyncDisposable
     public async Task Concurrent_session_is_reported_as_in_use_without_disturbing_the_existing_one()
     {
         await using var controller = new FakeController();
-        using var zabbix = new TcpClient();
-        await zabbix.ConnectAsync(IPAddress.Loopback, controller.Port);
-        var zabbixSession = await controller.NextSessionAsync();
+        using var firstClient = new TcpClient();
+        await firstClient.ConnectAsync(IPAddress.Loopback, controller.Port);
+        var firstSession = await controller.NextSessionAsync();
 
         var (manager, _, port) = await CreateManagerAsync();
         var session = manager.Start(Profile(controller.Port), port);
@@ -93,10 +93,10 @@ public sealed class ProxySessionTests : IAsyncDisposable
         Assert.Equal(SessionOutcome.InUse, session.Outcome);
         Assert.StartsWith("Port in use", session.OutcomeMessage);
 
-        // The existing client still has a working session.
-        zabbixSession.Send("ping"u8);
+        // The first client still has a working session.
+        firstSession.Send("ping"u8);
         var reply = new byte[4];
-        Assert.Equal(4, await zabbix.GetStream().ReadAtLeastAsync(reply, 4).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(4, await firstClient.GetStream().ReadAtLeastAsync(reply, 4).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]
@@ -325,9 +325,9 @@ public sealed class ProxySessionTests : IAsyncDisposable
         await manager.StopAllAsync(EndTimeout);
 
         // A controller that is busy with another client never gets the link raised.
-        using var zabbix = new TcpClient();
+        using var firstClient = new TcpClient();
         await using var busy = new FakeController();
-        await zabbix.ConnectAsync(IPAddress.Loopback, busy.Port);
+        await firstClient.ConnectAsync(IPAddress.Loopback, busy.Port);
         await busy.NextSessionAsync();
         TestEndpoint? refused = null;
         var (_, port2) = await CreatePortAsync(opened: e => refused = e);

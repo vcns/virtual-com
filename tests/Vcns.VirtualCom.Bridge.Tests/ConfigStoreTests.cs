@@ -89,21 +89,4 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.NotNull(warning);
         Assert.Single(Directory.GetFiles(_directory, "config.invalid-*.json"));
     }
-
-    [Fact]
-    public void NovaStar_Proxy_1_0_reminder_setting_is_carried_over()
-    {
-        Directory.CreateDirectory(_directory);
-        File.WriteAllText(ConfigPath, """{ "schemaVersion": 1, "profiles": [], "options": { "showZabbixReminder": false } }""");
-
-        var store = new ConfigStore(ConfigPath);
-        var config = store.Load(out var warning);
-        Assert.Null(warning);
-        Assert.False(config.Options.ShowConnectReminder);
-
-        store.Save(config);
-        var json = File.ReadAllText(ConfigPath);
-        Assert.Contains("\"showConnectReminder\": false", json);
-        Assert.DoesNotContain("showZabbixReminder", json);
-    }
 }
