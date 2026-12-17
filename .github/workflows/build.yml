@@ -161,7 +161,8 @@ jobs:
           $sums = Get-ChildItem $assets -File | Sort-Object Name | ForEach-Object {
             '{0} *{1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
           }
-          $sums | Set-Content "$assets\SHA256SUMS.txt" -Encoding ascii
+          # LF line endings: with CRLF, sha256sum -c (Linux, Git Bash) reads each name with a trailing CR and finds no files.
+          ($sums -join "`n") + "`n" | Set-Content "$assets\SHA256SUMS.txt" -Encoding ascii -NoNewline
 
       # A draft, so nothing is public until a maintainer has looked at it and pressed Publish. Re-running the job
       # replaces its own draft, never a published release.
