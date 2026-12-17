@@ -9,4 +9,8 @@
     <Description>Create and use VCNS virtual COM ports.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vcns.VirtualCom.Tests" />
+  </ItemGroup>
+
 </Project>
