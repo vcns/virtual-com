@@ -32,7 +32,14 @@ public static class VirtualComDevices
     public static bool InstallDriver(string infPath)
     {
         if (!DiInstallDriverW(IntPtr.Zero, Path.GetFullPath(infPath), 0, out var needReboot))
+        {
+            if (Marshal.GetLastPInvokeError() == DriverTrust.UntrustedRoot)
+            {
+                using var signer = DriverTrust.ReadSigner(infPath);
+                throw new Win32Exception(DriverTrust.UntrustedRoot, DriverTrust.UntrustedRootMessage(infPath, signer));
+            }
             throw LastError($"Installing the driver package {infPath} failed");
+        }
         return needReboot;
     }
 

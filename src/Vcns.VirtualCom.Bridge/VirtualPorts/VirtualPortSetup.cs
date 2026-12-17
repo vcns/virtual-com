@@ -98,22 +98,25 @@ internal static class VirtualPortSetup
             var job = JsonSerializer.Deserialize<PortJob>(File.ReadAllText(jobFile))
                 ?? throw new InvalidDataException("The job file is empty.");
 
+            // Ports that failed to be created, so naming them would only add a second error for the same problem.
+            var notCreated = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (job.CreateVcns.Count > 0)
             {
-                if (InstallBundledDriver(log))
+                var driverInstalled = InstallBundledDriver(log);
+                foreach (var port in job.CreateVcns)
                 {
-                    foreach (var port in job.CreateVcns)
-                        ok &= CreateVcnsPort(port, log);
+                    if (!driverInstalled || !CreateVcnsPort(port, log))
+                        notCreated.Add(port);
                 }
-                else
-                {
-                    ok = false;
-                }
+                ok &= notCreated.Count == 0;
             }
             foreach (var port in job.RemoveVcns)
                 ok &= RemoveVcnsPort(port, log);
             foreach (var (port, name) in job.PortNames)
-                ok &= NameVcnsPort(port, name, log);
+            {
+                if (!notCreated.Contains(port))
+                    ok &= NameVcnsPort(port, name, log);
+            }
 
             if (job.CreateCom0com.Count + job.RemoveCom0comPairs.Count > 0)
             {
