@@ -13,7 +13,7 @@ namespace Vcns.VirtualCom.Desktop;
 internal sealed class SettingsForm : Form
 {
     private readonly BridgeEdition _edition;
-    private string BaseTitle => $"{_edition.ProductName} — Settings";
+    private string BaseTitle => $"{_edition.ProductName} - Settings";
 
     private readonly ConfigStore _store;
     private readonly SessionManager _sessions;

@@ -124,7 +124,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var start = new ToolStripMenuItem("Start");
         var profiles = _config.Profiles.Where(p => p.Enabled).OrderBy(p => ComOrder(p.LocalComPort)).ToList();
         if (profiles.Count == 0)
-            start.DropDownItems.Add(new ToolStripMenuItem("No enabled profiles — add one in Settings → GUI") { Enabled = false });
+            start.DropDownItems.Add(new ToolStripMenuItem("No enabled profiles - add one in Settings → GUI") { Enabled = false });
 
         // With many customers, each gets its own submenu; profiles without one stay at the top level, after them.
         foreach (var group in profiles.Where(p => p.Customer is not null)
@@ -150,7 +150,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 var id = session.Profile.Id;
                 // Labels come from the saved settings, so one edited while connected shows straight away.
                 var profile = _config.Profiles.FirstOrDefault(p => p.Id == id) ?? session.Profile;
-                var item = new ToolStripMenuItem($"{profile.Title} — {StateLabel(session)}") { Image = _dots[StatusOf(session)] };
+                var item = new ToolStripMenuItem($"{profile.Title} - {StateLabel(session)}") { Image = _dots[StatusOf(session)] };
                 item.DropDownItems.Add(new ToolStripMenuItem(session.WasConnected ? "Disconnect" : "Cancel", null, (_, _) => _sessions.Stop(id))
                 {
                     Enabled = session.State is SessionState.Starting or SessionState.Connected,
@@ -245,7 +245,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         foreach (var port in shared)
         {
             var portStatus = snapshot.StatusOf(port.ComPort);
-            menu.DropDownItems.Add(InfoItem($"{port.Title} on TCP {port.TcpPort} — {portStatus?.Describe() ?? "not shared"}"));
+            menu.DropDownItems.Add(InfoItem($"{port.Title} on TCP {port.TcpPort} - {portStatus?.Describe() ?? "not shared"}"));
             if (portStatus?.LastEvent is { } lastEvent)
                 menu.DropDownItems.Add(InfoItem($"      {lastEvent}"));
         }
