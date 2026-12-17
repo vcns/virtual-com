@@ -80,6 +80,9 @@
           <p>Test-signed releases and test builds come with <code>vcom-test-signing.cer</code>. In an <strong>administrator</strong> PowerShell window, run:</p>
 <pre><code>Import-Certificate -FilePath .\vcom-test-signing.cer -CertStoreLocation Cert:\LocalMachine\Root
 Import-Certificate -FilePath .\vcom-test-signing.cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher</code></pre>
+          <p>If you can't use PowerShell on the PC, run these instead in an <strong>administrator</strong> Command Prompt, in the folder with the file:</p>
+<pre><code>certutil -addstore -f Root vcom-test-signing.cer
+certutil -addstore -f TrustedPublisher vcom-test-signing.cer</code></pre>
           <p>The first store makes Windows trust the certificate. The second stops Windows asking "Would you like to install this device software?" every time.</p>
         </section>
 
@@ -156,9 +159,12 @@ vcomctl label COM20                         # back to the standard name</code></
             <li>Remove every port with <code>vcomctl remove</code>.</li>
             <li>Find the driver package: <code>pnputil /enum-drivers</code>, and look for <em>Original Name: vcnsvcom.inf</em>.</li>
             <li>Delete it, using its published name: <code>pnputil /delete-driver oem42.inf /uninstall</code>.</li>
-            <li>If you trusted a test certificate, remove it:
+            <li>If you trusted a test certificate, remove it. In an administrator PowerShell window:
 <pre><code>Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher |
-    Where-Object Subject -like 'CN=VCNS Virtual COM*' | Remove-Item</code></pre></li>
+    Where-Object Subject -like 'CN=VCNS Virtual COM*' | Remove-Item</code></pre>
+              Or, in an administrator Command Prompt, for the certificate that comes with releases:
+<pre><code>certutil -delstore Root "VCNS Virtual COM (CI test signing)"
+certutil -delstore TrustedPublisher "VCNS Virtual COM (CI test signing)"</code></pre></li>
           </ol>
           <p>Developers working from the repository can run <code>scripts\Uninstall-Test.ps1</code>, which does all of this.</p>
         </section>
