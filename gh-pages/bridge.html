@@ -147,10 +147,10 @@
             <li>Choose <strong>Add</strong>. A row appears with a COM port already chosen. Optionally fill in <strong>Customer</strong>, <strong>Label</strong> and <strong>Device</strong> so you can tell it apart later. Type the device's address in <strong>Target Server</strong> and its TCP port in <strong>Target Port</strong>.</li>
             <li>Choose <strong>Save</strong>. When asked <strong>"Create virtual port COM9?"</strong>, choose <strong>Create</strong> and approve the Windows prompt. The first time, this also installs the driver.</li>
             <li>When the row says <strong>Virtual port ready</strong>, right-click the icon and choose <strong>Start → COM9 → address:port</strong>. The icon turns green when the device has accepted the session.</li>
-            <li>Open COM9 in your serial application and work as usual. Choose <strong>COM9 — Connected → Disconnect</strong> when you've finished.</li>
+            <li>Open COM9 in your serial application and work as usual. Choose <strong>COM9 - Connected → Disconnect</strong> when you've finished.</li>
           </ol>
           <figure class='window-mock' aria-label='Mock-up of the Settings window'>
-            <div class='titlebar'>VCNS Virtual COM Bridge — Settings</div>
+            <div class='titlebar'>VCNS Virtual COM Bridge - Settings</div>
             <div class='body'>
               <p>Each row maps one local virtual COM port, which your serial application opens, to one device endpoint. Nothing connects until you start a profile from the tray menu (Start → COMx).</p>
               <p class='muted'>Virtual port drivers: VCNS virtual COM (included), 2 port(s).</p>
@@ -179,7 +179,7 @@
                 <tr><td><strong>Settings → GUI…</strong></td><td>Opens the Settings window.</td></tr>
                 <tr><td><strong>Settings → Open log file / log folder / configuration folder</strong></td><td>Opens today's log, the log folder, or the folder holding <code>config.json</code>.</td></tr>
                 <tr><td><strong>Start → Customer → COMn · Label → address:port</strong></td><td>Starts that profile. Profiles with a customer are grouped in a submenu per customer; others are listed after the groups. Only enabled profiles appear, each with its state: Stopped, Starting…, Connected, or the last outcome, such as "Last attempt: in use". Hover over one to see its device and notes, and why it last failed.</td></tr>
-                <tr><td><strong>COMn · Label — state</strong></td><td>One entry per active connection, with <strong>Disconnect</strong> (or <strong>Cancel</strong> while connecting) and live details: customer, device and notes, the target, status, the port settings your application chose, how long it's been connected, and bytes each way.</td></tr>
+                <tr><td><strong>COMn · Label - state</strong></td><td>One entry per active connection, with <strong>Disconnect</strong> (or <strong>Cancel</strong> while connecting) and live details: customer, device and notes, the target, status, the port settings your application chose, how long it's been connected, and bytes each way.</td></tr>
                 <tr><td><strong>Server</strong></td><td>Shown when server mode is on or its service is installed: the service's state, each shared port's status and latest event, <strong>Server settings…</strong> and <strong>Open server log folder</strong>.</td></tr>
                 <tr><td><strong>Exit</strong></td><td>Closes every connection cleanly, releases the ports and quits. If Settings has unsaved changes, you're asked first. Shared ports keep working: the service doesn't depend on the tray app.</td></tr>
               </tbody>
@@ -370,7 +370,7 @@
             <li>Check the row's <strong>Status</strong> says <strong>Listening</strong>. From a client PC, <code>Test-NetConnection &lt;this PC&gt; -Port 4003</code> should succeed.</li>
           </ol>
           <figure class='window-mock' aria-label='Mock-up of the Server ports tab'>
-            <div class='titlebar'>VCNS Virtual COM Bridge — Settings · Server ports</div>
+            <div class='titlebar'>VCNS Virtual COM Bridge - Settings · Server ports</div>
             <div class='body'>
               <p>☑ Share COM ports on the network (server mode)</p>
               <p class='muted'>Service (VcnsVirtualComBridgeServer): running · Open server log folder</p>
