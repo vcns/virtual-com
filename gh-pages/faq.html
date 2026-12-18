@@ -189,7 +189,15 @@
             </article>
             <article class='faq-item' id='code-52'>
               <h3>Why does Windows show Code 52, or "can't verify the digital signature"?</h3>
-              <p>Windows doesn't trust the certificate the package was signed with. Releases and test builds are currently signed with the project's test certificate. Import it into the machine's Trusted Root and Trusted Publishers stores, as the <a href='user-guide.html#test-certificate'>user guide</a> explains, or wait for a release signed by VCNS Tech Ltd.</p>
+              <p>Windows doesn't trust the certificate the package was signed with. Releases and test builds are currently signed with the project's test certificate. Import it into the machine's Trusted Root and Trusted Publishers stores, as the <a href='user-guide.html#test-certificate'>user guide</a> explains, or wait for a release signed by VCNS Tech Ltd. The installer does this for you if you leave its <strong>Trust the VCNS Virtual COM test certificate on this PC</strong> option ticked.</p>
+            </article>
+            <article class='faq-item' id='smartscreen'>
+              <h3>Why does Windows say "Windows protected your PC", or block the installer?</h3>
+              <p>Microsoft Defender SmartScreen, and the attack surface reduction rule that blocks files "unless they meet a prevalence, age, or trusted list criterion", judge a file by how many PCs have seen it. Each new release starts with none, whichever certificate signs it. For SmartScreen, choose <strong>More info → Run anyway</strong> once you've checked the file against the release's <code>SHA256SUMS.txt</code>. The attack surface reduction rule can only be relaxed by whoever manages Defender on the PC, with an exclusion for the file or folder.</p>
+            </article>
+            <article class='faq-item' id='updates'>
+              <h3>Does the bridge update itself?</h3>
+              <p>When it was installed with the installer, yes, with your approval: it checks GitHub once a day and offers each new version from its tray menu, then checks the download's checksum and signature before running it. A copy run without installing only tells you about new versions. See <a href='bridge.html#updates'>Updates</a>.</p>
             </article>
             <article class='faq-item'>
               <h3>Do I need administrator rights?</h3>
@@ -201,7 +209,7 @@
             </article>
             <article class='faq-item'>
               <h3>How do I remove it completely?</h3>
-              <p>Remove the ports with <code>vcomctl remove</code>, delete the driver package with <code>pnputil /delete-driver</code>, and remove any test certificate you trusted. The <a href='user-guide.html#uninstall'>user guide</a> has the exact steps.</p>
+              <p>Remove the ports with <code>vcomctl remove</code>, uninstall <strong>VCNS Virtual COM</strong> in Settings → Apps if you used the installer, delete the driver package with <code>pnputil /delete-driver</code>, and remove any test certificate you trusted. The <a href='user-guide.html#uninstall'>user guide</a> has the exact steps.</p>
             </article>
             <article class='faq-item'>
               <h3>Can I sign my own builds?</h3>

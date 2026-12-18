@@ -52,11 +52,16 @@ public sealed record BridgeEdition
         new("Source code and issues", "https://github.com/vcns/virtual-com"),
     ];
 
+    /// <summary>Where newer releases are published, and how to recognise the edition's installer. Null: no update checks.</summary>
+    public UpdateSource? Updates { get; init; }
+
     public static BridgeEdition Generic { get; } = new()
     {
         ProductName = "VCNS Virtual COM Bridge",
         DataFolderName = "VcnsVirtualComBridge",
         LogFilePrefix = "vcom-bridge",
+        // installer\vcom.iss: the AppId, and the output file name.
+        Updates = new UpdateSource("vcns/virtual-com", "vcom-setup-", "{66E9601D-73D1-478B-AC6E-1163C4E86CF9}_is1"),
     };
 
     internal string SerialApplicationAtStart => char.ToUpperInvariant(SerialApplication[0]) + SerialApplication[1..];
@@ -67,6 +72,15 @@ public sealed record BridgeEdition
 
 /// <summary>A link shown on the About tab.</summary>
 public sealed record EditionLink(string Text, string Url);
+
+/// <summary>Where an edition's releases are published, and how its installer is named and registered.</summary>
+/// <param name="Repository">The GitHub repository, "owner/name", whose latest release is checked.</param>
+/// <param name="SetupPrefix">The installer's file name: this, the version, then ".exe", e.g. vcom-setup-1.0.3.exe.</param>
+/// <param name="UninstallKey">
+/// The installer's key under HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, whose InstallLocation says
+/// where it installed the program. Only that copy installs updates; others link to the release.
+/// </param>
+public sealed record UpdateSource(string Repository, string SetupPrefix, string UninstallKey);
 
 /// <summary>
 /// A reminder shown before a connection starts, and a follow-up after it ends. In <see cref="Text"/>, "{endpoint}" and

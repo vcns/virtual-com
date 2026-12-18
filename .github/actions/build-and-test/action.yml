@@ -1,7 +1,8 @@
 name: Build and test
 description: >-
   Builds and signs the driver package, builds the .NET projects with it embedded, installs the driver on COM20 and
-  runs both test suites. If anything fails, uploads the install logs.
+  runs both test suites. Then publishes and signs the bridge and vcomctl, builds the installer, and installs, updates
+  and uninstalls with it. If anything fails, uploads the install logs.
 
 inputs:
   signing-pfx:
@@ -143,6 +144,40 @@ runs:
         VCOM_TEST_PORT: COM20
       run: dotnet test tests\Vcns.VirtualCom.Bridge.Tests -c Release --no-build
 
+    # Inno Setup builds the installer. The image may not have it, so a pinned version is installed, checked against
+    # its published hash first.
+    - name: Install Inno Setup if missing
+      shell: pwsh
+      run: |
+        if (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") {
+          Write-Host 'Already installed.'
+        } else {
+          $installer = Join-Path $env:RUNNER_TEMP innosetup-6.7.3.exe
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe -OutFile $installer
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash
+          if ($hash -ne '9C73C3BAE7ED48D44112A0F48E66742C00090BDB5BEF71D9D3C056C66E97B732') { throw "The Inno Setup installer's hash is $hash, not the pinned one." }
+          $process = Start-Process $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installing Inno Setup failed (exit code $($process.ExitCode))." }
+        }
+
+    # What the main and release jobs ship, so pull requests find packaging problems too. Pull requests' throwaway
+    # certificate signs without a time stamp.
+    - name: Publish the bridge and vcomctl, and build the installer
+      shell: pwsh
+      env:
+        THUMBPRINT: ${{ steps.sign.outputs.thumbprint }}
+        TIMESTAMP_URL: ${{ steps.sign.outputs.timestamp-url }}
+        SELF_SIGNED: ${{ steps.sign.outputs.self-signed }}
+      run: |
+        build\Publish-Programs.ps1 -Thumbprint $env:THUMBPRINT -TimestampUrl $env:TIMESTAMP_URL
+        $certificate = if ($env:SELF_SIGNED -eq 'true') { 'out\test-signing\vcom-test-signing.cer' } else { '' }
+        build\Build-Installer.ps1 -Thumbprint $env:THUMBPRINT -TimestampUrl $env:TIMESTAMP_URL -Certificate $certificate
+
+    # The runner is a throwaway VM, so installing and uninstalling here is harmless.
+    - name: Install, update and uninstall with the installer
+      shell: pwsh
+      run: build\Test-Installer.ps1
+
     # A failed install or a driver problem in the tests both show up in setupapi.dev.log.
     - name: Collect setupapi.dev.log
       if: failure()
@@ -159,4 +194,5 @@ runs:
         path: |
           out/test-signing/*.txt
           out/test-signing/*.log
+          out/installer/logs/*.log
         if-no-files-found: ignore

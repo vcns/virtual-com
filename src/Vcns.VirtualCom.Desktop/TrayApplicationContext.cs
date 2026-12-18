@@ -25,6 +25,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly HashSet<ProxySession> _announcedConnected = [];
     private readonly HashSet<ProxySession> _announcedEnded = [];
     private readonly Icon _windowIcon;
+    private readonly Updater? _updater;
+    private Font? _boldMenuFont;
     private AppConfig _config;
     private SettingsForm? _settings;
     private bool _lastAttemptFailed;
@@ -65,6 +67,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         if (loadWarning is not null)
             Post(() => Dialogs.Error("Configuration problem", loadWarning));
+
+        if (edition.Updates is { } updates)
+        {
+            _updater = new Updater(edition, updates, () => _config.Options.CheckForUpdates,
+                (title, text) => _tray.ShowBalloonTip(10000, title, text, ToolTipIcon.Info));
+            _updater.Start();
+        }
     }
 
     /// <summary>Opens the settings window from any thread (used when the program is launched a second time).</summary>
@@ -112,6 +121,16 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         var items = new List<ToolStripItem>();
 
+        if (_updater is { MenuText: { } updateText } updater)
+        {
+            items.Add(new ToolStripMenuItem(updateText, null, async (_, _) => await updater.OfferAsync())
+            {
+                Enabled = !_exiting && !updater.Busy,
+                Font = _boldMenuFont ??= new Font(_menu.Font, FontStyle.Bold),
+            });
+            items.Add(new ToolStripSeparator());
+        }
+
         var settings = new ToolStripMenuItem("Settings");
         settings.DropDownItems.Add(new ToolStripMenuItem("GUI…", null, (_, _) => ShowSettings()) { Enabled = !_exiting });
         settings.DropDownItems.Add(new ToolStripSeparator());
@@ -119,6 +138,12 @@ internal sealed class TrayApplicationContext : ApplicationContext
         settings.DropDownItems.Add(new ToolStripMenuItem("Open log folder", null, (_, _) => OpenFolder(Log.Directory)));
         settings.DropDownItems.Add(new ToolStripMenuItem("Open configuration folder", null,
             (_, _) => OpenFolder(Path.GetDirectoryName(_store.FilePath)!)));
+        if (_updater is { } checker)
+        {
+            settings.DropDownItems.Add(new ToolStripSeparator());
+            settings.DropDownItems.Add(new ToolStripMenuItem("Check for updates", null, async (_, _) => await checker.CheckNowAsync())
+                { Enabled = !_exiting && !checker.Busy });
+        }
         items.Add(settings);
 
         var start = new ToolStripMenuItem("Start");
@@ -495,9 +520,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (disposing)
         {
             SystemEvents.SessionEnding -= OnWindowsSessionEnding;
+            _updater?.Dispose();
             _tray.Visible = false;
             _tray.Dispose();
             _menu.Dispose();
+            _boldMenuFont?.Dispose();
             foreach (var icon in _trayIcons.Values)
                 icon.Dispose();
             foreach (var dot in _dots.Values)

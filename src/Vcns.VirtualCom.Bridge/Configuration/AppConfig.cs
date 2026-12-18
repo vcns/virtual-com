@@ -93,6 +93,9 @@ internal sealed class ProxyOptions
     /// <summary>Writes every forwarded byte to the log as hex. Off by default: payloads can contain device configuration.</summary>
     public bool LogPayload { get; set; }
 
+    /// <summary>Look for a newer release once a day, if the edition has <see cref="BridgeEdition.Updates"/>.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     /// <summary>Optional explicit path to com0com's setupc.exe when it isn't in the default install location.</summary>
     public string? SetupcPath { get; set; }
 
