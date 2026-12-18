@@ -12,8 +12,11 @@ $app = "$env:ProgramFiles\VCNS\virtual-com"
 $uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{66E9601D-73D1-478B-AC6E-1163C4E86CF9}_is1'
 $logs = New-Item -ItemType Directory "$root\out\installer\logs" -Force
 
+# Waits for setup itself only: Start-Process -Wait would also wait for the bridge that setup starts, which keeps running.
 function Invoke-Silently([string] $Program, [string] $Log) {
-    $process = Start-Process $Program -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$Log`"" -Wait -PassThru
+    $process = Start-Process $Program -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$Log`"" -PassThru
+    $null = $process.Handle  # keeps the exit code available after it exits
+    if (-not $process.WaitForExit(600000)) { throw "$(Split-Path $Program -Leaf) was still running after 10 minutes; see $Log." }
     if ($process.ExitCode -ne 0) { throw "$(Split-Path $Program -Leaf) exited with code $($process.ExitCode); see $Log." }
 }
 
@@ -45,6 +48,7 @@ if ($LASTEXITCODE -ne 0) { throw "The installed vcomctl failed (exit code $LASTE
 Write-Host 'Installing again over it, as an update does'
 $bridge = Start-Process pwsh -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command',
     '$e = [Threading.EventWaitHandle]::new($false, ''AutoReset'', ''Local\VcnsVirtualComBridge.Exit''); exit [int](-not $e.WaitOne(120000))'
+$null = $bridge.Handle
 Start-Sleep -Seconds 3
 Invoke-Silently $setup.FullName "$logs\update.log"
 if (-not $bridge.WaitForExit(10000) -or $bridge.ExitCode -ne 0) { throw "Setup didn't ask the running bridge to exit; see $logs\update.log." }
