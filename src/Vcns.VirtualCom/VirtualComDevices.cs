@@ -28,12 +28,20 @@ public static class VirtualComDevices
     private const string DeviceDescription = "VCNS Virtual COM Port";
     private static readonly Guid PortsClass = new("4D36E978-E325-11CE-BFC1-08002BE10318");
 
-    /// <summary>Adds the driver package to the driver store (and updates any existing ports to it).</summary>
+    /// <summary>
+    /// Adds the driver package to the driver store (and updates any existing ports to it). Installing a package that's
+    /// already there is fine, so this can run on every install or update. Returns whether Windows needs a restart.
+    /// </summary>
     public static bool InstallDriver(string infPath)
     {
         if (!DiInstallDriverW(IntPtr.Zero, Path.GetFullPath(infPath), 0, out var needReboot))
         {
-            if (Marshal.GetLastPInvokeError() == DriverTrust.UntrustedRoot)
+            var error = Marshal.GetLastPInvokeError();
+            // The package is in the driver store, but every existing port already has this driver version or a newer
+            // one, so none was updated ("No devices were updated" in setupapi.dev.log). That's the result wanted.
+            if (error == ERROR_NO_MORE_ITEMS)
+                return false;
+            if (error == DriverTrust.UntrustedRoot)
             {
                 using var signer = DriverTrust.ReadSigner(infPath);
                 throw new Win32Exception(DriverTrust.UntrustedRoot, DriverTrust.UntrustedRootMessage(infPath, signer));

@@ -52,6 +52,7 @@ internal sealed class SettingsForm : Form
     private readonly NumericUpDown _inUseWindow = new();
     private readonly CheckBox _connectReminder = new();
     private readonly CheckBox _logPayload = new();
+    private readonly CheckBox _checkForUpdates = new();
     private readonly ToolTip _toolTip = new();
 
     public SettingsForm(AppConfig saved, ConfigStore store, SessionManager sessions, Action<AppConfig> onSaved, Icon icon, BridgeEdition edition)
@@ -284,7 +285,9 @@ internal sealed class SettingsForm : Form
         _connectReminder.AutoSize = true;
         _logPayload.Text = $"Log forwarded data in hex (troubleshooting only: may record {device} configuration)";
         _logPayload.AutoSize = true;
-        foreach (var check in new[] { _connectReminder, _logPayload })
+        _checkForUpdates.Text = "Check for updates once a day";
+        _checkForUpdates.AutoSize = true;
+        foreach (var check in new[] { _connectReminder, _logPayload, _checkForUpdates })
             check.CheckedChanged += (_, _) => { if (!_loading) MarkDirty(); };
 
         _toolTip.SetToolTip(_connectTimeout, $"How long to wait for the {device} to accept a connection.");
@@ -292,7 +295,10 @@ internal sealed class SettingsForm : Form
         _toolTip.SetToolTip(_inUseWindow, $"If the {device} closes a new connection within this time, it is reported as in use by another client"
             + (_edition.OtherClientExample is { } example ? $" (e.g. {example})." : "."));
 
-        var table = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 3 };
+        _toolTip.SetToolTip(_checkForUpdates, "Asks GitHub whether there's a newer release, and offers it from the tray icon. "
+            + "Settings → Check for updates in the tray menu checks at any time.");
+
+        var table = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4 };
         table.Controls.Add(OptionLabel("Connect timeout (seconds):"), 0, 0);
         table.Controls.Add(_connectTimeout, 1, 0);
         table.Controls.Add(OptionLabel("Release interval after disconnect (seconds):"), 2, 0);
@@ -306,8 +312,13 @@ internal sealed class SettingsForm : Form
         }
         table.Controls.Add(_logPayload, 2, 2);
         table.SetColumnSpan(_logPayload, 2);
+        if (_edition.Updates is not null)
+        {
+            table.Controls.Add(_checkForUpdates, 0, 3);
+            table.SetColumnSpan(_checkForUpdates, 2);
+        }
 
-        var group = new GroupBox { Text = "Connection options", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(10, 6, 10, 6) };
+        var group = new GroupBox { Text = "Options", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(10, 6, 10, 6) };
         group.Controls.Add(table);
         return group;
     }
@@ -344,6 +355,7 @@ internal sealed class SettingsForm : Form
             _inUseWindow.Value = Math.Clamp(options.InUseDetectionMilliseconds, (int)_inUseWindow.Minimum, (int)_inUseWindow.Maximum);
             _connectReminder.Checked = options.ShowConnectReminder;
             _logPayload.Checked = options.LogPayload;
+            _checkForUpdates.Checked = options.CheckForUpdates;
         }
         finally
         {
@@ -593,6 +605,7 @@ internal sealed class SettingsForm : Form
                 InUseDetectionMilliseconds = (int)_inUseWindow.Value,
                 ShowConnectReminder = _connectReminder.Checked,
                 LogPayload = _logPayload.Checked,
+                CheckForUpdates = _edition.Updates is null ? _saved.Options.CheckForUpdates : _checkForUpdates.Checked,
                 SetupcPath = _saved.Options.SetupcPath,
             },
         };

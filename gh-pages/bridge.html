@@ -58,6 +58,7 @@
           <ul>
             <li><a href='#what'>What it does</a></li>
             <li><a href='#setup'>Setting up</a></li>
+            <li><a href='#updates'>Updates</a></li>
             <li><a href='#tray'>Tray menu</a></li>
             <li><a href='#settings'>Settings reference</a></li>
             <li><a href='#organising'>Organising many customers</a></li>
@@ -139,10 +140,10 @@
           <h2>Setting up.</h2>
           <div class='warning-callout'>
             <h3>Releases are test-signed for now</h3>
-            <p>Download <code>vcombridge.exe</code> from the <a href='https://github.com/vcns/virtual-com/releases'>releases page</a>, or build it as described in <a href='building.html#bridge'>Build &amp; sign</a>. Until VCNS Tech Ltd's publicly trusted certificate is in place, it carries a test-signed driver, so first <a href='user-guide.html#test-certificate'>trust the test certificate</a> on the PC, using the <code>vcom-test-signing.cer</code> from the same release.</p>
+            <p>Until VCNS Tech Ltd's publicly trusted certificate is in place, the driver and programs are signed with the project's own test certificate, which Windows doesn't trust until you tell it to. The installer offers to do that for you; it's ticked by default. Leave it ticked unless an administrator has already <a href='user-guide.html#test-certificate'>trusted the test certificate</a>, for example through Group Policy. Windows shows the installer's publisher as <em>Unknown</em> on a PC that doesn't trust the certificate yet.</p>
           </div>
           <ol class='steps'>
-            <li>Copy <code>vcombridge.exe</code> to a folder such as <code>C:\Program Files\VCNS Virtual COM Bridge</code> and run it. A connector icon appears in the notification area; if it's hidden, click the <strong>^</strong> arrow by the clock.</li>
+            <li>Download <code>vcom-setup-&lt;version&gt;.exe</code> from the <a href='https://github.com/vcns/virtual-com/releases'>releases page</a> and run it. It installs the bridge, <code>vcomctl</code> and the driver in <code>C:\Program Files\VCNS\virtual-com</code>, then starts the bridge. A connector icon appears in the notification area; if it's hidden, click the <strong>^</strong> arrow by the clock. Later, start it from the Start menu: <strong>VCNS Virtual COM Bridge</strong>.</li>
             <li>Right-click the icon and choose <strong>Settings → GUI…</strong>, or double-click the icon. The line near the top should mention <strong>VCNS virtual COM (included)</strong>.</li>
             <li>Choose <strong>Add</strong>. A row appears with a COM port already chosen. Optionally fill in <strong>Customer</strong>, <strong>Label</strong> and <strong>Device</strong> so you can tell it apart later. Type the device's address in <strong>Target Server</strong> and its TCP port in <strong>Target Port</strong>.</li>
             <li>Choose <strong>Save</strong>. When asked <strong>"Create virtual port COM9?"</strong>, choose <strong>Create</strong> and approve the Windows prompt. The first time, this also installs the driver.</li>
@@ -163,10 +164,19 @@
               </table>
               <p class='muted'>Filter: [ northfield ] · Showing 2 of 14 · Notes and Proxy-side Port columns further right</p>
               <div class='buttons'><span>Add</span><span>Remove</span><span>Create missing virtual ports…</span></div>
-              <p class='muted'>Connection options: connect timeout, release interval, in-use detection window, hex logging · <span>Save</span> <span>Close</span></p>
+              <p class='muted'>Options: connect timeout, release interval, in-use detection window, hex logging, update check · <span>Save</span> <span>Close</span></p>
             </div>
           </figure>
           <p class='section-note'>Illustrative values. Starting the same program file a second time opens the running copy's Settings window. Starting a different copy, such as a newer version in another folder, says which one is running and offers to close it and start the new one.</p>
+          <h3 id='portable'>Running without installing</h3>
+          <p>Each release also offers <code>vcombridge.exe</code> on its own, which runs from any folder. It carries the same driver, so first <a href='user-guide.html#test-certificate'>trust the test certificate</a> on the PC, using the <code>vcom-test-signing.cer</code> from the same release. A copy run this way tells you about new versions but can't install them; it links to the release page instead. To build it yourself, see <a href='building.html#bridge'>Build &amp; sign</a>.</p>
+          <h3 id='updates'>Updates</h3>
+          <ul class='bullets'>
+            <li>Once a day, starting a minute after it starts, the bridge asks GitHub for the latest release. When there's a newer version, a notification says so, once per version, and <strong>Update to version X…</strong> appears in bold at the top of the tray menu. <strong>Settings → Check for updates</strong> asks straight away.</li>
+            <li>Choosing <strong>Update to version X…</strong> downloads that release's installer, checks it against the release's <code>SHA256SUMS.txt</code>, and checks that Windows trusts its signature and that it's signed with the same certificate as the running bridge. Then it asks you to approve the Windows prompt. If any check fails, nothing is run and you're offered the release page.</li>
+            <li>The installer closes every connection cleanly, replaces the program files, updates the driver, and starts the bridge again. Shared ports stop briefly while their service is restarted.</li>
+            <li>The check sends nothing but the request itself, with the bridge's version in its User-Agent. Turn it off with <strong>Check for updates once a day</strong> in Settings.</li>
+          </ul>
         </section>
 
         <section id='tray' class='section'>
@@ -229,7 +239,7 @@
           </ul>
           <h3 id='device-manager-names'>Names in Device Manager</h3>
           <p>A virtual port takes its name from its customer and label, so Device Manager and programs that list port names show, for example, <strong>Acme Ltd, Leeds – Main hall LED wall (COM9)</strong> instead of <em>VCNS Virtual COM Port (COM9)</em>. New ports are named as they're created. When you change the customer or label of an existing port, saving offers to update its name, which needs administrator approval. Clearing both restores the standard name. A driver update can also restore the standard name; creating a port reapplies every port's name.</p>
-          <h3>Connection options</h3>
+          <h3>Options</h3>
           <div class='table-wrap'>
             <table>
               <thead><tr><th scope='col'>Option</th><th scope='col'>Default</th><th scope='col'>Range</th><th scope='col'>Purpose</th></tr></thead>
@@ -238,6 +248,7 @@
                 <tr><td>Release interval after disconnect</td><td>2 s</td><td>0–60 s</td><td>After a session to a device closes, wait this long before connecting to it again, so it has released the session.</td></tr>
                 <tr><td>In-use detection window</td><td>1500 ms</td><td>0–10000 ms</td><td>If the device closes a new connection within this time, report <strong>Port in use</strong>.</td></tr>
                 <tr><td>Log forwarded data in hex</td><td>Off</td><td></td><td>Records every byte in the log. For troubleshooting only: the data can include device configuration.</td></tr>
+                <tr><td>Check for updates once a day</td><td>On</td><td></td><td>Asks GitHub once a day whether there's a newer release. See <a href='#updates'>Updates</a>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -584,7 +595,8 @@ internal static class Program
             <li>Server mode does listen, so it's off until you turn it on. Each shared port listens on the address you choose, serves only its allowed clients, and has a firewall rule limited to them.</li>
             <li>The TCP link carries the device's own protocol, unencrypted and usually without authentication: anyone allowed to connect to a shared port can drive the device. Keep allowed clients tight, and use a management network or a VPN.</li>
             <li>The server runs as the low-privilege LocalService account, from a program in Program Files, with settings only administrators can change.</li>
-            <li>No credentials are stored, and there's no telemetry or update check.</li>
+            <li>No credentials are stored, and there's no telemetry. The daily update check asks GitHub for the latest release and sends only the bridge's version; you can turn it off in Settings.</li>
+            <li>An update is run only if it matches the release's checksums and is signed with the same certificate as the bridge that's running it, and Windows trusts that signature.</li>
             <li>The tray app runs as a normal user. Creating or removing ports and changing server mode run in a short-lived elevated copy of the program, one Windows prompt per change.</li>
           </ul>
         </section>

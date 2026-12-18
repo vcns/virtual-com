@@ -72,12 +72,6 @@ jobs:
           signing-pfx: ${{ secrets.VCOM_TEST_SIGNING_PFX }}
           signing-password: ${{ secrets.VCOM_TEST_SIGNING_PASSWORD }}
 
-      - name: Publish and sign the bridge and vcomctl
-        env:
-          THUMBPRINT: ${{ steps.build.outputs.thumbprint }}
-          TIMESTAMP_URL: ${{ steps.build.outputs.timestamp-url }}
-        run: build\Publish-Programs.ps1 -Thumbprint $env:THUMBPRINT -TimestampUrl $env:TIMESTAMP_URL
-
       # Each artefact carries the certificate next to its files, as the user guide expects.
       - name: Collect the test builds
         run: |
@@ -85,6 +79,15 @@ jobs:
           Copy-Item out\Release\package\vcnsvcom.*, out\publish\vcomctl\vcomctl.exe, out\test-signing\vcom-test-signing.cer $driver
           $bridge = New-Item -ItemType Directory out\artifacts\vcombridge -Force
           Copy-Item out\publish\vcombridge\vcombridge.exe, out\test-signing\vcom-test-signing.cer $bridge
+          $installer = New-Item -ItemType Directory out\artifacts\installer -Force
+          Copy-Item out\installer\vcom-setup-*.exe, out\test-signing\vcom-test-signing.cer $installer
+
+      - name: Upload test build of the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-test-build
+          path: out/artifacts/installer/
+          if-no-files-found: error
 
       - name: Upload test-signed driver package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,19 +144,13 @@ jobs:
           signing-password: ${{ secrets.VCOM_RELEASE_SIGNING_PASSWORD }}
           require-certificate: 'true'
 
-      - name: Publish and sign the bridge and vcomctl
-        env:
-          THUMBPRINT: ${{ steps.build.outputs.thumbprint }}
-          TIMESTAMP_URL: ${{ steps.build.outputs.timestamp-url }}
-        run: build\Publish-Programs.ps1 -Thumbprint $env:THUMBPRINT -TimestampUrl $env:TIMESTAMP_URL
-
       - name: Collect the release files
         env:
           VERSION: ${{ steps.version.outputs.version }}
           SELF_SIGNED: ${{ steps.build.outputs.self-signed }}
         run: |
           $assets = New-Item -ItemType Directory out\github-release -Force
-          Copy-Item out\publish\vcombridge\vcombridge.exe, out\publish\vcomctl\vcomctl.exe $assets
+          Copy-Item "out\installer\vcom-setup-$env:VERSION.exe", out\publish\vcombridge\vcombridge.exe, out\publish\vcomctl\vcomctl.exe $assets
           Compress-Archive out\Release\package\vcnsvcom.inf, out\Release\package\vcnsvcom.dll, out\Release\package\vcnsvcom.cat `
             "$assets\vcnsvcom-driver-package-$env:VERSION.zip"
           Compress-Archive out\Release\vcnsvcom.pdb "$assets\vcnsvcom-symbols-$env:VERSION.zip"
@@ -176,7 +173,8 @@ jobs:
           $notes = @(
             "VCNS Virtual COM $env:VERSION, build $env:GITHUB_RUN_NUMBER (driver version $env:VERSION.$env:GITHUB_RUN_NUMBER)."
             ''
-            '- `vcombridge.exe`: VCNS Virtual COM Bridge, with the driver built in.'
+            "- ``vcom-setup-$env:VERSION.exe``: the installer. Installs the bridge, ``vcomctl`` and the driver in ``C:\Program Files\VCNS\virtual-com``; once installed, the bridge offers later versions itself."
+            '- `vcombridge.exe`: VCNS Virtual COM Bridge, with the driver built in, to run without installing.'
             '- `vcomctl.exe` and `vcnsvcom-driver-package-*.zip`: the command-line tool and the driver package, to install and manage ports yourself.'
             '- `vcnsvcom-symbols-*.zip`: debugging symbols for the driver.'
             '- `SHA256SUMS.txt`: checksums of the files above.'

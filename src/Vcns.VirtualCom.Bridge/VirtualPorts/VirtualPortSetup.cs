@@ -148,8 +148,8 @@ internal static class VirtualPortSetup
         return ok ? 0 : 1;
     }
 
-    // Puts the embedded package in the driver store. Repeating it is harmless, and it upgrades existing ports when
-    // this build carries a newer driver.
+    // Puts the embedded package in the driver store. Repeating it is harmless, including when existing ports already
+    // have this driver, and it upgrades existing ports when this build carries a newer driver.
     private static bool InstallBundledDriver(StringBuilder log)
     {
         var directory = Path.Combine(Path.GetTempPath(), "VcnsVirtualCom", $"driver-{Guid.NewGuid():N}");
