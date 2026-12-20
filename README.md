@@ -87,6 +87,7 @@ The bridge works in two directions.
 - **Transparent:** bytes are forwarded unchanged in both directions, as soon as they arrive.
 - The COM end's modem lines rise only once the device has accepted the session.
 - Creating or removing ports asks for administrator approval once per change; everything else runs as a normal user.
+- **Installer and updates:** `vcom-setup-<version>.exe` installs the bridge, `vcomctl` and the driver in `C:\Program Files\VCNS\virtual-com`. Once installed, the bridge checks GitHub for a newer release once a day and offers it from the tray menu. It runs the new installer only if it matches the release's checksums and is signed with the same certificate as the running bridge.
 
 **Server mode** shares this PC's real COM ports, such as USB-attached devices, on TCP ports:
 
@@ -119,6 +120,8 @@ static int Main(string[] args) => BridgeApp.Run(new BridgeEdition
 }, args);
 ```
 
+An edition that sets `Updates` (a GitHub repository, the installer's file name and its uninstall key) checks that repository's releases daily, like the generic edition; one that doesn't never checks.
+
 NovaStar Proxy is the edition for NovaStar LED controllers: NovaLCT wording, port 5200 by default (and 5200 + COM number in server mode), and a reminder to pause network monitoring (polling) before connecting.
 
 ## Building
@@ -146,7 +149,7 @@ Once the package is signed (below), the bridge embeds it. To publish the bridge 
 dotnet publish src\vcombridge -p:PublishProfile=win-x64
 ```
 
-`build\Publish-Programs.ps1 -Thumbprint <thumbprint>` publishes the bridge and `vcomctl` this way and signs them.
+`build\Publish-Programs.ps1 -Thumbprint <thumbprint>` publishes the bridge and `vcomctl` this way and signs them. Then, with [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed (`winget install JRSoftware.InnoSetup`), `build\Build-Installer.ps1 -Thumbprint <thumbprint> -Certificate <test certificate .cer>` builds and signs the installer in `out\installer`. See [The installer](https://vcns.github.io/virtual-com/building.html#installer).
 
 ## Signing
 
@@ -179,11 +182,11 @@ dotnet test tests\Vcns.VirtualCom.Tests
 dotnet test tests\Vcns.VirtualCom.Bridge.Tests
 ```
 
-Without `VCOM_TEST_PORT`, the port tests and the bridge's end-to-end tests are skipped. On every pull request and push to `main`, the CI workflow (`.github/workflows/build.yml`) builds and test-signs the driver, installs it on a GitHub-hosted Windows runner and runs both suites. Pushes to `main` also upload test builds of the driver package and the bridge, each with the certificate to trust, and the driver's symbols. The certificate those builds are signed with, and how to set it up (`scripts\Set-GitHubEnvironments.ps1`), are described under [Continuous integration](https://vcns.github.io/virtual-com/building.html#ci).
+Without `VCOM_TEST_PORT`, the port tests and the bridge's end-to-end tests are skipped. On every pull request and push to `main`, the CI workflow (`.github/workflows/build.yml`) builds and test-signs the driver, installs it on a GitHub-hosted Windows runner and runs both suites. It then builds the installer, and installs, updates and uninstalls with it on the runner. Pushes to `main` also upload test builds of the installer, the driver package and the bridge, each with the certificate to trust, and the driver's symbols. The certificate those builds are signed with, and how to set it up (`scripts\Set-GitHubEnvironments.ps1`), are described under [Continuous integration](https://vcns.github.io/virtual-com/building.html#ci).
 
 ## Releases
 
-Releases are on the [releases page](https://github.com/vcns/virtual-com/releases). To make one, set `VersionPrefix` in `Directory.Build.props`, merge, then tag the merge commit `v<version>` and push the tag. Once a maintainer approves the job, CI builds, tests and signs the release and creates a draft GitHub release, which a maintainer then reads and publishes. Once published, a release's files and tag can't change. See [Releases](https://vcns.github.io/virtual-com/building.html#releases). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Releases are on the [releases page](https://github.com/vcns/virtual-com/releases). To make one, set `VersionPrefix` in `Directory.Build.props`, merge, then tag the merge commit `v<version>` and push the tag. Once a maintainer approves the job, CI builds, tests and signs the release and creates a draft GitHub release, which a maintainer then reads and publishes. Installed bridges then offer the new version by themselves. Once published, a release's files and tag can't change. See [Releases](https://vcns.github.io/virtual-com/building.html#releases). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Limitations
 

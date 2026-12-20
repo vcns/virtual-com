@@ -102,12 +102,13 @@ dotnet build VirtualCom.slnx -c Release</code></pre>
               <tbody>
                 <tr><td><code>driver/</code></td><td>The UMDF 2 driver: device setup and COM registration (<code>device.c</code>), the data pump (<code>io.c</code>), serial control codes (<code>comport.c</code>), host control codes (<code>host.c</code>), and the INF template (<code>vcom.inx</code>).</td></tr>
                 <tr><td><code>include/vcom.h</code></td><td>Public interface shared with applications.</td></tr>
-                <tr><td><code>build/</code></td><td><code>Umdf.props</code> (toolchain), <code>Kit.ps1</code> (where the kit's tools are), <code>Sign-Package.ps1</code> and <code>Sign-Files.ps1</code>, <code>Test-Package.ps1</code> (Microsoft's pre-signing checks), and <code>Publish-Programs.ps1</code>.</td></tr>
+                <tr><td><code>build/</code></td><td><code>Umdf.props</code> (toolchain), <code>Kit.ps1</code> (where the kit's tools are), <code>Sign-Package.ps1</code> and <code>Sign-Files.ps1</code>, <code>Test-Package.ps1</code> (Microsoft's pre-signing checks), <code>Publish-Programs.ps1</code>, and <code>Build-Installer.ps1</code> and <code>Test-Installer.ps1</code> for the installer.</td></tr>
                 <tr><td><code>src/Vcns.VirtualCom/</code></td><td>.NET library.</td></tr>
                 <tr><td><code>src/vcomctl/</code></td><td>Command-line tool.</td></tr>
                 <tr><td><code>src/Vcns.VirtualCom.Bridge/</code></td><td>The bridge engine, which embeds the signed driver package.</td></tr>
                 <tr><td><code>src/Vcns.VirtualCom.Desktop/</code></td><td>The bridge's tray application and Settings window.</td></tr>
                 <tr><td><code>src/vcombridge/</code></td><td>The generic bridge edition, VCNS Virtual COM Bridge.</td></tr>
+                <tr><td><code>installer/</code></td><td>The Inno Setup script for <code>vcom-setup-&lt;version&gt;.exe</code>.</td></tr>
                 <tr><td><code>tests/</code></td><td>Driver behaviour tests against an installed port, and the bridge's unit, loopback and end-to-end tests.</td></tr>
                 <tr><td><code>scripts/</code></td><td>Development install and uninstall with a test certificate, and the GitHub setup for CI and releases.</td></tr>
                 <tr><td><code>.github/</code></td><td>The CI and release workflow (<code>workflows/build.yml</code>), the build and test steps its jobs share (<code>actions/build-and-test</code>), and Dependabot's settings.</td></tr>
@@ -151,6 +152,12 @@ dotnet build VirtualCom.slnx -c Release</code></pre>
           <p>To publish a single self-contained executable, with no .NET runtime needed on the target PC:</p>
 <pre><code>dotnet publish src\vcombridge -p:PublishProfile=win-x64     # -> out\publish\vcombridge\vcombridge.exe</code></pre>
           <p><code>build\Publish-Programs.ps1 -Thumbprint &lt;certificate thumbprint&gt;</code> publishes both the bridge and <code>vcomctl</code> this way and signs them, as CI does.</p>
+          <h3 id='installer'>The installer</h3>
+          <p>The installer, <code>vcom-setup-&lt;version&gt;.exe</code>, is built with <a href='https://jrsoftware.org/isinfo.php'>Inno Setup 6</a> from <code>installer\vcom.iss</code>. Install Inno Setup once with <code>winget install JRSoftware.InnoSetup</code>, publish the programs as above, then run:</p>
+<pre><code>build\Build-Installer.ps1 -Thumbprint &lt;certificate thumbprint&gt; -Certificate out\test-signing\vcom-test-signing.cer
+# -> out\installer\vcom-setup-&lt;version&gt;.exe</code></pre>
+          <p>It packs the published bridge and <code>vcomctl</code>, the signed driver package from <code>out\Release\package</code>, and the licence, and signs the installer and its uninstaller. <code>-Certificate</code> is for test-signed builds: the installer then carries that certificate and offers to trust it. Leave it out once releases are signed with a publicly trusted certificate. Without <code>-Thumbprint</code>, the installer isn't signed, and an installed bridge can't update itself, because it checks updates against its own signature.</p>
+          <p><code>build\Test-Installer.ps1</code> installs, reinstalls and uninstalls with the built installer and checks the result. It changes the PC it runs on, trusting the certificate and installing the driver, so CI runs it on its throwaway runner; don't run it on your own PC.</p>
           <p>Without a package, the bridge still builds and can use existing ports and com0com, but it can't create VCNS ports. Branded editions such as NovaStar Proxy build the same way from their own repositories, with virtual-com as a submodule.</p>
         </section>
 
@@ -182,9 +189,11 @@ dotnet test tests\Vcns.VirtualCom.Bridge.Tests</code></pre>
             <li>builds the driver, versioned with the run number, checks the package against Microsoft's signing rules (<code>build\Test-Package.ps1</code>) and signs it;</li>
             <li>builds the library, tool, bridge and tests, with the signed package embedded;</li>
             <li>trusts the signing certificate on the runner;</li>
-            <li>installs the driver, creates COM20, and runs the driver and bridge test suites.</li>
+            <li>installs the driver, creates COM20, and runs the driver and bridge test suites;</li>
+            <li>publishes the bridge and <code>vcomctl</code> as signed single executables and builds the installer;</li>
+            <li>installs with the installer, installs again over it as an update does, and uninstalls (<code>build\Test-Installer.ps1</code>).</li>
           </ol>
-          <p>Pushes to <code>main</code> also publish the bridge and <code>vcomctl</code> as signed single executables and upload three artefacts: <em>driver-package-test-signed</em>, with the package and <code>vcomctl.exe</code>; <em>vcombridge-test-build</em>; and <em>driver-symbols</em>, the driver's PDB for reading crash dumps. The first two have <code>vcom-test-signing.cer</code> next to their files. Pull requests upload nothing, so only take test builds from runs on <code>main</code>. When the build, install or tests fail, the install log and <code>setupapi.dev.log</code> are uploaded as <em>install-logs</em>.</p>
+          <p>Pushes to <code>main</code> also upload four artefacts: <em>installer-test-build</em>; <em>driver-package-test-signed</em>, with the package and <code>vcomctl.exe</code>; <em>vcombridge-test-build</em>; and <em>driver-symbols</em>, the driver's PDB for reading crash dumps. The first three have <code>vcom-test-signing.cer</code> next to their files. Pull requests upload nothing, so only take test builds from runs on <code>main</code>. When the build, install or tests fail, the install log, the installer's logs and <code>setupapi.dev.log</code> are uploaded as <em>install-logs</em>.</p>
           <p>Because the runner is a throwaway virtual machine, trusting the certificate there carries no risk.</p>
           <p>Signing certificates are kept in two GitHub environments rather than in the repository's secrets:</p>
           <ul>
@@ -208,7 +217,7 @@ dotnet test tests\Vcns.VirtualCom.Bridge.Tests</code></pre>
             <li>Read the draft and choose <strong>Publish release</strong>. Nothing is public until then.</li>
           </ol>
           <p>Releases are immutable: once published, a release's files and tag can't change, and its tag name can't be used again, even if the release is deleted. Its title and notes can still be edited. To fix a release's files, release a new version.</p>
-          <p>The release has <code>vcombridge.exe</code>, <code>vcomctl.exe</code>, the driver package and the driver's symbols as zip files, and <code>SHA256SUMS.txt</code>. If it's test-signed, it also has <code>vcom-test-signing.cer</code>, and its notes say how to trust it. The notes then list the pull requests merged since the last release.</p>
+          <p>The release has the installer, <code>vcom-setup-&lt;version&gt;.exe</code>; <code>vcombridge.exe</code> and <code>vcomctl.exe</code>, to use without installing; the driver package and the driver's symbols as zip files; and <code>SHA256SUMS.txt</code>. Installed bridges find the new release by itself, so publishing it is all an update needs: they check the installer against <code>SHA256SUMS.txt</code> and against their own signature before running it. If it's test-signed, it also has <code>vcom-test-signing.cer</code>, and its notes say how to trust it. The notes then list the pull requests merged since the last release.</p>
           <p>The programs are self-contained, so each release carries the .NET runtime it was built with. Make a new release after a .NET security update. Dependabot opens pull requests for the workflow's actions weekly and for NuGet packages monthly.</p>
         </section>
 

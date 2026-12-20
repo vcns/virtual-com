@@ -65,7 +65,8 @@
         <section id='get' class='section'>
           <p class='section-label'>Step 1</p>
           <h2>Get the files.</h2>
-          <p>Download the latest release from the <a href='https://github.com/vcns/virtual-com/releases'>releases page</a>: <code>vcomctl.exe</code> and the driver package zip, which you unzip next to it. <code>SHA256SUMS.txt</code> lets you check the downloads. You can also build the package yourself (see <a href='building.html'>Build &amp; sign</a>).</p>
+          <p>Download the latest release from the <a href='https://github.com/vcns/virtual-com/releases'>releases page</a>. The simplest choice is the installer, <code>vcom-setup-&lt;version&gt;.exe</code>: it puts <code>vcomctl.exe</code>, the bridge and the driver package in <code>C:\Program Files\VCNS\virtual-com</code>, offers to trust the test certificate (step 2), and installs the driver (step 3). After it, go straight to step 4, running <code>vcomctl</code> from that folder.</p>
+          <p>To use <code>vcomctl</code> without installing, download <code>vcomctl.exe</code> and the driver package zip instead, and unzip the package next to it. <code>SHA256SUMS.txt</code> lets you check the downloads. You can also build the package yourself (see <a href='building.html'>Build &amp; sign</a>).</p>
           <p>Until VCNS Tech Ltd's publicly trusted certificate is in place, releases are signed with the project's test certificate and include it as <code>vcom-test-signing.cer</code>, so take step 2 first.</p>
           <p>Applications built on virtual-com usually carry the driver package and install it themselves. In that case, follow that application's guide instead of this one.</p>
         </section>
@@ -83,7 +84,7 @@ Import-Certificate -FilePath .\vcom-test-signing.cer -CertStoreLocation Cert:\Lo
           <p>If you can't use PowerShell on the PC, run these instead in an <strong>administrator</strong> Command Prompt, in the folder with the file:</p>
 <pre><code>certutil -addstore -f Root vcom-test-signing.cer
 certutil -addstore -f TrustedPublisher vcom-test-signing.cer</code></pre>
-          <p>The first store makes Windows trust the certificate. The second stops Windows asking "Would you like to install this device software?" every time.</p>
+          <p>The first store makes Windows trust the certificate. The second stops Windows asking "Would you like to install this device software?" every time. The installer runs the same two <code>certutil</code> commands when its <strong>Trust the VCNS Virtual COM test certificate on this PC</strong> option is ticked.</p>
         </section>
 
         <section id='install' class='section'>
@@ -92,6 +93,7 @@ certutil -addstore -f TrustedPublisher vcom-test-signing.cer</code></pre>
           <p>In an administrator prompt, from the folder containing <code>vcomctl.exe</code>:</p>
 <pre><code>vcomctl install-driver C:\path\to\package\vcnsvcom.inf</code></pre>
           <p>This adds the package to Windows' driver store. You only need to do it once per PC, and again when you upgrade the driver: existing ports switch to the newer version. If Windows can't switch a port straight away, it needs a restart first; <code>vcomctl</code> says so and exits with code 3010, the standard "restart required" code.</p>
+          <p>The installer does this step for you, each time it installs or updates, and asks for a restart when Windows needs one.</p>
         </section>
 
         <section id='create' class='section'>
@@ -157,6 +159,7 @@ vcomctl label COM20                         # back to the standard name</code></
           <h2>Remove everything.</h2>
           <ol class='steps'>
             <li>Remove every port with <code>vcomctl remove</code>.</li>
+            <li>If you used the installer, uninstall <strong>VCNS Virtual COM</strong> in <strong>Settings → Apps → Installed apps</strong>. It closes the bridge, removes its server-mode service and firewall rule if they use the installed program, and deletes the program files. It leaves ports, the driver package, the certificate and your bridge settings alone, which is why the other steps are here. Do step 1 before this one, because it uses <code>vcomctl</code>.</li>
             <li>Find the driver package: <code>pnputil /enum-drivers</code>, and look for <em>Original Name: vcnsvcom.inf</em>.</li>
             <li>Delete it, using its published name: <code>pnputil /delete-driver oem42.inf /uninstall</code>.</li>
             <li>If you trusted a test certificate, remove it. In an administrator PowerShell window:
